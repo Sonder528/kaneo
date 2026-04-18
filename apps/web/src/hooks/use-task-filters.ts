@@ -147,19 +147,6 @@ export function useTaskFilters(
         }
       }
 
-      if (filters.labels && filters.labels.length > 0) {
-        const taskLabels = task.labels || [];
-        const taskLabelIds = taskLabels.map((label) => label.id);
-
-        const hasMatchingLabel = filters.labels.some((labelId) =>
-          taskLabelIds.includes(labelId),
-        );
-
-        if (!hasMatchingLabel) {
-          return false;
-        }
-      }
-
       return true;
     });
   };
