@@ -1,6 +1,5 @@
-import { useQueryClient } from "@tanstack/react-query";
 import { addWeeks, endOfWeek, isWithinInterval, startOfWeek } from "date-fns";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { ProjectWithTasks } from "@/types/project";
 import type Task from "@/types/task";
 import { type BoardFilters, DUE_DATE_FILTER_VALUES } from "./use-task-filters";
@@ -45,7 +44,6 @@ export function useTaskFiltersWithLabelsSupport(
   projectId?: string,
   textQuery?: string,
 ) {
-  const queryClient = useQueryClient();
   const storageKey = projectId ? `kaneo:board-filters:${projectId}` : null;
   const [filters, setFilters] = useState<BoardFilters>(DEFAULT_FILTERS);
 
@@ -71,20 +69,8 @@ export function useTaskFiltersWithLabelsSupport(
     window.localStorage.setItem(storageKey, JSON.stringify(filters));
   }, [filters, storageKey]);
 
-  // Helper function to get cached labels for a task
-  const getTaskLabels = useCallback(
-    (taskId: string) => {
-      const queryKey = ["labels", taskId];
-      const cachedData = queryClient.getQueryData(queryKey) as
-        | Array<{ id: string; name: string; color: string }>
-        | undefined;
-      return cachedData || [];
-    },
-    [queryClient],
-  );
-
-  const filterTasks = useCallback(
-    (tasks: Task[]): Task[] => {
+  const filterTasks = useMemo(() => {
+    return (tasks: Task[]): Task[] => {
       const normalizedTextQuery = textQuery?.trim().toLowerCase();
 
       return tasks.filter((task) => {
@@ -164,12 +150,10 @@ export function useTaskFiltersWithLabelsSupport(
           }
         }
 
-        // Label filtering
         if (filters.labels && filters.labels.length > 0) {
-          const taskLabels = getTaskLabels(task.id);
+          const taskLabels = task.labels || [];
           const taskLabelIds = taskLabels.map((label) => label.id);
 
-          // Check if task has at least one of the selected labels
           const hasMatchingLabel = filters.labels.some((labelId) =>
             taskLabelIds.includes(labelId),
           );
@@ -181,9 +165,8 @@ export function useTaskFiltersWithLabelsSupport(
 
         return true;
       });
-    },
-    [filters, getTaskLabels, textQuery],
-  );
+    };
+  }, [filters, textQuery]);
 
   const filteredProject = useMemo(() => {
     if (!project) return null;

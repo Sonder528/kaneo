@@ -1,4 +1,3 @@
-import { useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { produce } from "immer";
 import { ArrowRight, Calendar, Filter, Plus, User, X } from "lucide-react";
@@ -68,7 +67,6 @@ function RouteComponent() {
 
   const { data: users } = useGetActiveWorkspaceUsers(workspaceId);
   const { data: workspaceLabels = [] } = useGetLabelsByWorkspace(workspaceId);
-  const queryClient = useQueryClient();
 
   const handleCloseTaskSheet = useCallback(() => {
     navigate({
@@ -152,16 +150,7 @@ function RouteComponent() {
     return member?.user?.name || t("common:people.unknown");
   };
 
-  const getTaskLabels = useCallback(
-    (taskId: string) => {
-      const queryKey = ["labels", taskId];
-      const cachedData = queryClient.getQueryData(queryKey) as
-        | Array<{ id: string; name: string; color: string }>
-        | undefined;
-      return cachedData || [];
-    },
-    [queryClient],
-  );
+
 
   const filteredProject = useMemo(() => {
     if (!project) return null;
@@ -223,7 +212,7 @@ function RouteComponent() {
         }
 
         if (filters.labels.length > 0) {
-          const taskLabels = getTaskLabels(task.id);
+          const taskLabels = task.labels || [];
           const taskLabelIds = taskLabels.map((label) => label.id);
           const hasMatchingLabel = filters.labels.some((filterLabelId) =>
             taskLabelIds.includes(filterLabelId),
@@ -242,7 +231,7 @@ function RouteComponent() {
       plannedTasks: filterTasks(project.plannedTasks || []),
       archivedTasks: filterTasks(project.archivedTasks || []),
     };
-  }, [project, filters, getTaskLabels]);
+  }, [project, filters]);
 
   const uniqueLabels = workspaceLabels.reduce(
     (
